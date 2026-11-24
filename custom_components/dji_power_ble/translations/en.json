@@ -1,0 +1,189 @@
+{
+  "config": {
+    "flow_title": "{model} ({address})",
+    "step": {
+      "bluetooth": {
+        "title": "发现大疆电源",
+        "description": "确认要添加的设备。"
+      },
+      "user": {
+        "title": "添加 DJI 电源",
+        "data": {
+          "method": "pair key 获取方式"
+        }
+      },
+      "pair_key": {
+        "title": "本地配对密钥",
+        "description": "输入 DJI Home 绑定该设备后生成的 32 位十六进制 pair key。",
+        "data": {
+          "pair_key": "配对密钥 (32 位 hex)"
+        }
+      },
+      "method": {
+        "title": "选择获取方式",
+        "description": "{device}：可以选择用大疆账号自动获取，或手动粘贴 32 位 pair key。",
+        "data": {
+          "method": "pair key 获取方式"
+        }
+      },
+      "manual_device": {
+        "title": "设备蓝牙地址",
+        "description": "输入设备的蓝牙 MAC 地址。",
+        "data": {
+          "address": "MAC 地址",
+          "name": "设备名称"
+        }
+      },
+      "cloud_login": {
+        "title": "登录大疆账号",
+        "description": "用于一次性读取 {device} 的本地 pair key。账号密码只在本次登录使用，不会保存，登录后立即丢弃 token。",
+        "data": {
+          "email": "大疆账号（邮箱）",
+          "password": "密码"
+        }
+      },
+      "cloud_captcha": {
+        "title": "图片验证码",
+        "description": "{captcha_image}\n\nThe station vendor wants its image captcha (four characters). Type what the picture above shows; tick refresh to get a new one. If no picture appears, open {captcha_url} or read {captcha_path} from the config folder.",
+        "data": {
+          "code": "Captcha code",
+          "refresh": "Get a new picture"
+        }
+      },
+      "cloud_code": {
+        "title": "验证码校验",
+        "description": "大疆向 {email} 发送了邮箱/两步验证码，请输入。"
+      },
+      "cloud_device": {
+        "title": "选择设备",
+        "description": "账号下共有 {count} 台带本地密钥的设备，请选择要与蓝牙地址绑定的那一台。"
+      },
+      "cloud_address": {
+        "title": "选择蓝牙地址",
+        "description": "{device} 现在没有被蓝牙发现，可以手动填写 MAC 地址。"
+      }
+    },
+    "error": {
+      "pair_key_invalid": "配对密钥必须是 32 位十六进制字符。",
+      "not_found": "附近未找到该设备，请确认设备已开机并在蓝牙范围内。",
+      "auth_failed": "账号或密码不正确（大疆账号接口拒绝了这次登录）。",
+      "cannot_connect": "无法连接大疆服务器，请检查外网访问。",
+      "rate_limited": "验证码请求过于频繁，请稍后再试。",
+      "invalid_captcha": "图片验证码不正确。",
+      "invalid_code": "邮箱/两步验证码不正确。"
+    },
+    "abort": {
+      "already_configured": "该设备已添加。",
+      "no_devices": "该账号下没有可获取本地密钥的设备。",
+      "not_logged_in": "登录状态已失效，请重新添加。",
+      "captcha_unavailable": "获取验证码图片失败，请稍后重试。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling options",
+        "description": "Only fill the pair key if it changed (for example after re-binding the station). Leave it empty to keep the current key.",
+        "data": {
+          "poll_interval": "Poll interval (s)",
+          "pair_key": "New pair key (empty = keep)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "电量"
+      },
+      "remaining_time": {
+        "name": "剩余可用时间"
+      },
+      "recharging_time": {
+        "name": "充满剩余时间"
+      },
+      "input_power": {
+        "name": "总输入功率"
+      },
+      "output_power": {
+        "name": "总输出功率"
+      },
+      "charge_input_power": {
+        "name": "充电输入功率"
+      },
+      "ac_output_power": {
+        "name": "交流输出功率"
+      },
+      "usb_a_output_power": {
+        "name": "USB-A 输出功率"
+      },
+      "usb_c_output_power": {
+        "name": "USB-C 输出功率"
+      },
+      "sdc_output_power": {
+        "name": "SDC 输出功率"
+      },
+      "sdc_lite_output_power": {
+        "name": "SDC Lite 输出功率"
+      },
+      "cigarette_output_power": {
+        "name": "车充口输出功率"
+      },
+      "xt60_output_power": {
+        "name": "XT60 输出功率"
+      },
+      "grid_output_power": {
+        "name": "并网输出功率"
+      },
+      "solar_input_power": {
+        "name": "太阳能输入功率"
+      },
+      "car_input_power": {
+        "name": "行车充电输入功率"
+      },
+      "temperature": {
+        "name": "电池温度"
+      },
+      "battery_cycle_count": {
+        "name": "循环次数"
+      },
+      "capacity": {
+        "name": "额定容量"
+      },
+      "firmware": {
+        "name": "固件版本"
+      },
+      "dongle_firmware": {
+        "name": "无线模块固件"
+      },
+      "timezone_offset": {
+        "name": "时区偏移"
+      },
+      "station_rules": {
+        "name": "设备规则"
+      },
+      "meter_phase": {
+        "name": "电表相序"
+      },
+      "ac_voltage": {
+        "name": "交流电压"
+      }
+    }
+  },
+  "services": {
+    "set_time_periods": {
+      "name": "设置电价时段",
+      "description": "替换设备中的峰/谷电价时段表。",
+      "fields": {
+        "address": {
+          "name": "设备 MAC",
+          "description": "目标电源的蓝牙地址。"
+        },
+        "periods": {
+          "name": "时段列表",
+          "description": "每项包含 type(peak/off_peak)、days、start(HH:MM)、end(HH:MM)。"
+        }
+      }
+    }
+  }
+}

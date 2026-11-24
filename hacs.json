@@ -1,0 +1,8 @@
+{
+  "name": "DJI Power (BLE)",
+  "content_in_root": false,
+  "domains": ["sensor", "binary_sensor", "switch", "number", "select", "button"],
+  "iot_class": "Local Polling",
+  "homeassistant": "2024.6.0",
+  "render_readme": true
+}
