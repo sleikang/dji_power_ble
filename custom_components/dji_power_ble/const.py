@@ -173,6 +173,15 @@ METER_PHASES = {1: "a", 2: "b", 3: "ab", 4: "c", 7: "abc"}
 ENERGY_SAVER_MODES = ("disabled", "scheduled", "self_consumption", "time_of_use")
 GRID_TIED_MODES = ("self_consumption", "time_of_use")
 
+# --- Helpers ---------------------------------------------------------------
+def normalise_address(value: str | None) -> str | None:
+    """Return a BLE address in one canonical form (upper case, colon separated)."""
+    if not value:
+        return None
+    address = value.strip().replace("_", ":").replace("-", ":")
+    return address.upper() if address else None
+
+
 # --- Runtime tuning --------------------------------------------------------
 DEFAULT_POLL_INTERVAL = 30      # seconds between configuration polls
 DEFAULT_TELEMETRY_TIMEOUT = 10  # seconds to wait for a 0x61 push after connect

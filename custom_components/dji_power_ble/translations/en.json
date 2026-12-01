@@ -65,6 +65,7 @@
     },
     "error": {
       "pair_key_invalid": "配对密钥必须是 32 位十六进制字符。",
+      "address_invalid": "MAC 地址格式不正确，应为 AA:BB:CC:DD:EE:FF 形式的蓝牙地址。",
       "not_found": "附近未找到该设备，请确认设备已开机并在蓝牙范围内。",
       "auth_failed": "账号或密码不正确（大疆账号接口拒绝了这次登录）。",
       "cannot_connect": "无法连接大疆服务器，请检查外网访问。",

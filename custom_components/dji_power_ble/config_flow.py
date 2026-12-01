@@ -28,7 +28,13 @@ from .cloud import (
     DjiRateLimited,
     DjiTwoFactorRequired,
 )
-from .const import DEFAULT_POLL_INTERVAL, DOMAIN, MANUFACTURER_ID
+from .const import (
+    DEFAULT_POLL_INTERVAL,
+    DOMAIN,
+    MANUFACTURER_ID,
+    MODEL_NAMES,
+    normalise_address,
+)
 from .duml import model_code_from_manufacturer_data, model_from_name, model_name
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,6 +54,28 @@ METHOD_ACCOUNT = "account"
 METHOD_MANUAL = "manual_key"
 
 PAIR_KEY_RE = re.compile(r"[0-9a-fA-F]{32}")
+
+# Names that identify a model rather than a single station: they must never be
+# used to decide that a newly seen device is already configured.
+GENERIC_NAMES = frozenset(
+    {name.lower() for name in MODEL_NAMES.values()} | {"dji power", "dji power (ble)"}
+)
+
+
+def _identity_name(value: str | None) -> str | None:
+    """Return the advertisement name of a single station, if it carries one.
+
+    DJI advertises either ``DJIPower1000V2-xxxx`` style names or the bare serial
+    number, both of which are unique per unit. Model names such as ``DJI Power``
+    say nothing about identity, so they are ignored.
+    """
+    if not value:
+        return None
+    name = value.strip()
+    if len(name) < 6 or name.lower() in GENERIC_NAMES:
+        return None
+    return name.lower()
+
 
 
 def _normalise_pair_key(value: str) -> str:
@@ -69,6 +97,7 @@ class DjiPowerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._address: str | None = None
+        self._name: str | None = None
         self._title: str | None = None
         self._model: int | None = None
         self._method: str | None = None
@@ -83,18 +112,72 @@ class DjiPowerConfigFlow(ConfigFlow, domain=DOMAIN):
         self._captcha_url: str = ""
         self._captcha_markdown: str = ""
 
+    # -- already configured? ----------------------------------------------
+    async def _async_abort_if_configured(
+        self, address: str | None, name: str | None = None
+    ) -> ConfigFlowResult | None:
+        """Abort when this station is already set up, whatever the address case.
+
+        Home Assistant only matches the unique id byte for byte, so an entry
+        stored as ``AA:BB`` keeps re-triggering discovery for ``aa:bb``. Older
+        entries may also hold a different unique id, which is why the configured
+        address itself is compared as well. The advertisement name is the last
+        resort: a station can expose more than one BLE endpoint (station and
+        dongle) and both advertise the same serial.
+        """
+        canonical = normalise_address(address)
+        if not canonical:
+            return None
+        await self.async_set_unique_id(canonical)
+        self._abort_if_unique_id_configured()
+
+        entries = self._async_current_entries(include_ignore=True, include_disabled=True)
+        for entry in entries:
+            if canonical in (
+                normalise_address(entry.data.get(CONF_ADDRESS)),
+                normalise_address(entry.unique_id),
+            ):
+                _LOGGER.debug("Discovery for %s matches entry %s", canonical, entry.entry_id)
+                return self.async_abort(reason="already_configured")
+
+        identity = _identity_name(name)
+        if identity:
+            for entry in entries:
+                known = {
+                    _identity_name(entry.data.get(CONF_NAME)),
+                    _identity_name(entry.title),
+                }
+                if identity in known:
+                    _LOGGER.debug(
+                        "Discovery for %s (%s) matches the name of entry %s",
+                        canonical,
+                        name,
+                        entry.entry_id,
+                    )
+                    return self.async_abort(reason="already_configured")
+        return None
+
     # -- discovery ---------------------------------------------------------
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
     ) -> ConfigFlowResult:
         """A station advertised; remember who it is, then pick a key source."""
-        self._address = discovery_info.address
+        self._address = (
+            normalise_address(discovery_info.address) or discovery_info.address
+        )
+        self._name = discovery_info.name or None
         self._model = model_code_from_manufacturer_data(
             discovery_info.manufacturer_data.get(MANUFACTURER_ID)
         ) or model_from_name(discovery_info.name)
         self._title = discovery_info.name or model_name(self._model)
-        await self.async_set_unique_id(discovery_info.address)
-        self._abort_if_unique_id_configured()
+        if abort := await self._async_abort_if_configured(
+            self._address, discovery_info.name
+        ):
+            return abort
+        self.context["title_placeholders"] = {
+            "model": model_name(self._model),
+            "address": self._address or "",
+        }
         return await self.async_step_method()
 
     async def async_step_user(
@@ -141,13 +224,19 @@ class DjiPowerConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manual setup needs the BLE address."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self._address = user_input[CONF_ADDRESS].upper()
-            self._model = model_from_name(user_input.get(CONF_NAME))
-            self._title = user_input.get(CONF_NAME) or model_name(self._model)
-            await self.async_set_unique_id(self._address)
-            self._abort_if_unique_id_configured()
-            return await self.async_step_pair_key()
+            address = normalise_address(user_input[CONF_ADDRESS])
+            if not address:
+                errors["base"] = "address_invalid"
+            else:
+                self._address = address
+                self._name = (user_input.get(CONF_NAME) or "").strip() or None
+                self._model = model_from_name(user_input.get(CONF_NAME))
+                self._title = self._name or model_name(self._model)
+                if abort := await self._async_abort_if_configured(self._address):
+                    return abort
+                return await self.async_step_pair_key()
         return self.async_show_form(
             step_id="manual_device",
             data_schema=vol.Schema(
@@ -156,6 +245,7 @@ class DjiPowerConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Optional(CONF_NAME, default="DJI Power"): str,
                 }
             ),
+            errors=errors,
         )
 
     async def async_step_pair_key(
@@ -354,7 +444,8 @@ class DjiPowerConfigFlow(ConfigFlow, domain=DOMAIN):
             self._sn = device.sn or None
             self._title = self._title or device.name
             if self._address:
-                await self.async_set_unique_id(self._address)
+                if abort := await self._async_abort_if_configured(self._address):
+                    return abort
                 return self._create_entry()
             return await self.async_step_cloud_address()
         return self.async_show_form(
@@ -377,8 +468,9 @@ class DjiPowerConfigFlow(ConfigFlow, domain=DOMAIN):
         ]
         if user_input is not None:
             value = user_input[CONF_ADDRESS]
-            self._address = value.split("|")[0].upper()
-            await self.async_set_unique_id(self._address)
+            self._address = normalise_address(value.split("|")[0])
+            if abort := await self._async_abort_if_configured(self._address):
+                return abort
             return self._create_entry()
         options = {
             f"{info.address}|{info.name}": f"{info.name} ({info.address})"
@@ -400,6 +492,8 @@ class DjiPowerConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_PAIR_KEY: self._pair_key,
             CONF_MODEL: self._model,
         }
+        if self._name:
+            data[CONF_NAME] = self._name
         if self._sn:
             data[CONF_SN] = self._sn
         return self.async_create_entry(

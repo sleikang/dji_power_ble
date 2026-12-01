@@ -10,7 +10,7 @@
   "issue_tracker": "https://github.com/sleikang/dji_power_ble/issues",
   "loggers": ["custom_components.dji_power_ble"],
   "requirements": [],
-  "version": "1.0.8",
+  "version": "1.0.9",
   "bluetooth": [
     { "manufacturer_id": 2218, "connectable": true },
     { "service_uuid": "0000a002-0000-1000-8000-00805f9b34fb", "connectable": true },

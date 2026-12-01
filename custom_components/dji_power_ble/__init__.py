@@ -10,13 +10,13 @@ from __future__ import annotations
 import logging
 
 from homeassistant.components.bluetooth import async_ble_device_from_address
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_BLUETOOTH, ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .client import DjiPowerAuthError, DjiPowerClient, DjiPowerConnectionError
-from .const import DEFAULT_POLL_INTERVAL, DOMAIN
+from .const import DEFAULT_POLL_INTERVAL, DOMAIN, normalise_address
 from .coordinator import DjiPowerCoordinator
 from .services import async_setup_services
 
@@ -35,8 +35,30 @@ CONF_PAIR_KEY = "pair_key"
 CONF_MODEL = "model"
 
 
+def _async_dismiss_stale_discoveries(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Abort discovery flows that are still open for a station already configured.
+
+    Home Assistant keeps a discovery flow alive until someone answers it, so a
+    card created before the entry existed (or one created with an address in a
+    different case) keeps coming back. Matching is done on the normalised
+    address so ``aa:bb`` and ``AA:BB`` are the same station.
+    """
+    configured = normalise_address(entry.data.get(CONF_ADDRESS))
+    if not configured:
+        return
+    for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN):
+        context = flow.get("context") or {}
+        if context.get("source") != SOURCE_BLUETOOTH:
+            continue
+        seen = normalise_address(context.get("unique_id"))
+        if seen and seen == configured:
+            _LOGGER.debug("Dismissing stale discovery flow for %s", configured)
+            hass.config_entries.flow.async_abort(flow["flow_id"])
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up one DJI Power station."""
+    _async_dismiss_stale_discoveries(hass, entry)
     address: str = entry.data[CONF_ADDRESS]
     client = DjiPowerClient(
         address,
