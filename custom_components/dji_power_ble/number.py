@@ -32,7 +32,7 @@ class DjiChargeLimitNumber(DjiPowerEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and bool(self.coordinator.data.get("charge_limits_valid"))
+        return super().available and self.coordinator.supports("charge_limit")
 
     @property
     def native_value(self) -> float | None:
@@ -67,7 +67,7 @@ class DjiReserveNumber(DjiPowerEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and bool(self.coordinator.data.get("reserve_available"))
+        return super().available and self.coordinator.supports("reserve")
 
     @property
     def native_value(self) -> float | None:
@@ -92,19 +92,20 @@ class DjiEcoPowerNumber(DjiPowerEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        data = self.coordinator.data
-        if not super().available or not data.get("eco_available"):
+        if not super().available or not self.coordinator.supports("eco"):
             return False
-        rules = data.get("station_rules") or []
+        if not self.coordinator.supports(f"rule:{RULE_ENERGY_SAVER}"):
+            return False
         if self._field == "off_peak_charge_power":
-            return RULE_ENERGY_SAVER in rules and data.get(self._field) is not None
-        return (
-            RULE_ENERGY_SAVER in rules
-            and RULE_GRID_TIED in rules
-            and data.get("energy_saver_mode") == "time_of_use"
-            and data.get("power_adjustment") == "manual"
-            and data.get(self._field) is not None
-        )
+            return True
+        if not self.coordinator.supports(f"rule:{RULE_GRID_TIED}"):
+            return False
+        # Reachable while the Energy Saver record is briefly missing: only a
+        # known different mode disqualifies the manual power fields.
+        data = self.coordinator.data
+        if data.get("energy_saver_mode") not in (None, "time_of_use"):
+            return False
+        return data.get("power_adjustment") in (None, "manual")
 
     @property
     def native_value(self) -> float | None:
@@ -164,7 +165,7 @@ class DjiLampBrightnessNumber(DjiPowerEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.data.get("lamp") is not None
+        return super().available and self.coordinator.supports("lamp")
 
     @property
     def native_value(self) -> float | None:
@@ -283,9 +284,8 @@ async def async_setup_entry(
     @callback
     def _add_dynamic() -> None:
         new_entities: list[NumberEntity] = []
-        for charger in coordinator.data.get("car_chargers") or []:
-            identity = (charger["interface_type"], charger["seq"], charger["type"])
-            if charger["type"] not in (3, 4):
+        for identity in sorted(coordinator.collect_car_chargers()):
+            if identity[2] not in (3, 4):
                 continue
             for field, label, unit, step in (
                 ("p_from_car", "车到电源功率", UnitOfPower.WATT, 1),

@@ -87,7 +87,7 @@ class DjiReserveSwitch(DjiPowerEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and bool(self.coordinator.data.get("reserve_available"))
+        return super().available and self.coordinator.supports("reserve")
 
     @property
     def is_on(self) -> bool | None:
@@ -112,9 +112,10 @@ class DjiEcoSwitch(DjiPowerEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        data = self.coordinator.data
-        return super().available and bool(data.get("eco_available")) and (
-            RULE_ENERGY_SAVER in (data.get("station_rules") or [])
+        return (
+            super().available
+            and self.coordinator.supports("eco")
+            and self.coordinator.supports(f"rule:{RULE_ENERGY_SAVER}")
         )
 
     @property
@@ -139,11 +140,10 @@ class DjiAutoResumeSwitch(DjiPowerEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        data = self.coordinator.data
         return (
             super().available
-            and data.get("auto_resume_enabled") is not None
-            and RULE_AUTO_RESUME in (data.get("station_rules") or [])
+            and self.coordinator.supports("eco")
+            and self.coordinator.supports(f"rule:{RULE_AUTO_RESUME}")
         )
 
     @property
@@ -171,7 +171,7 @@ class DjiLampSwitch(DjiPowerEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self._lamp() is not None
+        return super().available and self.coordinator.supports("lamp")
 
     @property
     def is_on(self) -> bool | None:
@@ -193,8 +193,9 @@ class DjiCarChargerSwitch(DjiPowerEntity, SwitchEntity):
 
     _attr_device_class = SwitchDeviceClass.OUTLET
 
-    def __init__(self, coordinator: DjiPowerCoordinator, charger: dict[str, int]) -> None:
-        identity = (charger["interface_type"], charger["seq"], charger["type"])
+    def __init__(
+        self, coordinator: DjiPowerCoordinator, identity: tuple[int, int, int]
+    ) -> None:
         super().__init__(coordinator, f"car_charger_{identity[0]}_{identity[1]}_{identity[2]}")
         self._identity = identity
         self._attr_name = f"车载充电器 {identity[0]}-{identity[1]}"
@@ -250,25 +251,23 @@ async def async_setup_entry(
     @callback
     def _add_dynamic() -> None:
         new_entities: list[SwitchEntity] = []
-        for row in coordinator.data.get("power_switch_rows") or []:
-            identity = (row["type"], row["seq"])
-            if identity == (2, 1) or identity in known_ports:
+        for code, seq in sorted(coordinator.collect_ports()):
+            if (code, seq) == (2, 1) or (code, seq) in known_ports:
                 continue
-            if row["type"] not in PORT_SWITCH_TYPES:
+            if code not in PORT_SWITCH_TYPES:
                 continue
-            known_ports.add(identity)
+            known_ports.add((code, seq))
             new_entities.append(
                 DjiPortSwitch(
-                    coordinator, row["type"], row["seq"],
-                    PORT_LABELS.get(PORT_SWITCH_TYPES[row["type"]], f"端口{row['type']}"),
+                    coordinator, code, seq,
+                    PORT_LABELS.get(PORT_SWITCH_TYPES[code], f"端口{code}"),
                 )
             )
-        for charger in coordinator.data.get("car_chargers") or []:
-            identity = (charger["interface_type"], charger["seq"], charger["type"])
-            if identity in known_chargers or charger["type"] not in (3, 4):
+        for identity in sorted(coordinator.collect_car_chargers()):
+            if identity in known_chargers or identity[2] not in (3, 4):
                 continue
             known_chargers.add(identity)
-            new_entities.append(DjiCarChargerSwitch(coordinator, charger))
+            new_entities.append(DjiCarChargerSwitch(coordinator, identity))
         if new_entities:
             async_add_entities(new_entities)
 

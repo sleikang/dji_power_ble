@@ -34,9 +34,10 @@ class DjiEcoModeSelect(DjiPowerEntity, SelectEntity):
 
     @property
     def available(self) -> bool:
-        data = self.coordinator.data
-        return super().available and bool(data.get("eco_available")) and (
-            RULE_ENERGY_SAVER in (data.get("station_rules") or [])
+        return (
+            super().available
+            and self.coordinator.supports("eco")
+            and self.coordinator.supports(f"rule:{RULE_ENERGY_SAVER}")
         )
 
     @property
@@ -68,12 +69,13 @@ class DjiPowerAdjustmentSelect(DjiPowerEntity, SelectEntity):
 
     @property
     def available(self) -> bool:
-        data = self.coordinator.data
-        return (
-            super().available
-            and data.get("energy_saver_mode") == "time_of_use"
-            and data.get("power_adjustment") is not None
-        )
+        if not super().available or not self.coordinator.supports("eco"):
+            return False
+        if not self.coordinator.supports(f"rule:{RULE_GRID_TIED}"):
+            return False
+        # A missing mode record must not hide the entity; any known mode other
+        # than time-of-use genuinely has no power adjustment method.
+        return self.coordinator.data.get("energy_saver_mode") in (None, "time_of_use")
 
     @property
     def options(self) -> list[str]:
@@ -99,7 +101,9 @@ class DjiTemperatureUnitSelect(DjiPowerEntity, SelectEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.data.get("temperature_unit") in UNIT_LABELS
+        # Only an explicitly unrecognised unit hides the selector; a missing
+        # display record leaves the entity in place with an unknown value.
+        return super().available and self.coordinator.data.get("temperature_unit") != "unknown"
 
     @property
     def options(self) -> list[str]:
@@ -174,9 +178,8 @@ async def async_setup_entry(
     @callback
     def _add_dynamic() -> None:
         new_entities = []
-        for charger in coordinator.data.get("car_chargers") or []:
-            identity = (charger["interface_type"], charger["seq"], charger["type"])
-            if identity in known or charger["type"] not in (3, 4):
+        for identity in sorted(coordinator.collect_car_chargers()):
+            if identity in known or identity[2] not in (3, 4):
                 continue
             known.add(identity)
             new_entities.append(DjiCarChargerModeSelect(coordinator, identity))

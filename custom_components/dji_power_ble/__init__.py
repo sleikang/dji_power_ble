@@ -1,4 +1,9 @@
-"""DJI Power BLE integration setup."""
+"""DJI Power BLE integration setup.
+
+Licensed under the DJI Power (BLE) Integration License 1.0: personal,
+non-commercial use only. See the LICENSE file at the repository root.
+"""
+
 
 from __future__ import annotations
 
@@ -42,8 +47,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ble_device=async_ble_device_from_address(hass, address, connectable=True),
     )
     coordinator = DjiPowerCoordinator(
-        hass, client, entry.options.get("poll_interval", DEFAULT_POLL_INTERVAL)
+        hass, entry, client, entry.options.get("poll_interval", DEFAULT_POLL_INTERVAL)
     )
+    await coordinator.inventory.async_load()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
 
     try:
@@ -80,4 +86,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if coordinator is not None:
             await coordinator.async_shutdown()
             await coordinator.client.async_disconnect()
+            await coordinator.inventory.async_flush()
     return unload_ok

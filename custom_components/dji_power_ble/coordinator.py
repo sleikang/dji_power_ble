@@ -7,6 +7,7 @@ import logging
 from datetime import timedelta
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -19,6 +20,8 @@ from .client import (
 from .const import (
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
+    INTERFACE_TYPE_CODES,
+    INTERFACE_TYPES,
     KEY_ACCESSORIES,
     KEY_BASE_INFO,
     KEY_CAR_CHARGERS,
@@ -33,7 +36,9 @@ from .const import (
     KEY_RULES,
     KEY_TIMEZONE,
     KEY_TIME_PERIODS,
+    PORT_SWITCH_TYPES,
 )
+from .inventory import EntityInventory
 from .protocol import (
     build_charge_limits_value,
     build_display_value,
@@ -56,15 +61,22 @@ class DjiPowerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Poll configuration and merge pushed telemetry into one state dict."""
 
     def __init__(
-        self, hass: HomeAssistant, client: DjiPowerClient, scan_interval: int = DEFAULT_POLL_INTERVAL
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        client: DjiPowerClient,
+        scan_interval: int = DEFAULT_POLL_INTERVAL,
     ) -> None:
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=entry,
             name=f"{DOMAIN} {client.address}",
             update_interval=timedelta(seconds=scan_interval),
         )
         self.client = client
+        self.inventory = EntityInventory(hass, entry.entry_id)
+        self._seen_support: set[str] = set()
         self._unsub = client.add_listener(self._handle_push)
         client.add_hms_listener(self._handle_hms)
         self._poll_count = 0
@@ -75,43 +87,118 @@ class DjiPowerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await super().async_shutdown()
 
     # -- push handling -----------------------------------------------------
-    def capability(self, name: str) -> bool:
-        """Whether the station reports this hardware block or feature.
+    @staticmethod
+    def _support_flags(data: dict[str, Any]) -> set[str]:
+        """Hardware blocks and features the given snapshot actually shows."""
+        flags: set[str] = set()
+        for row in data.get("power_switch_rows") or []:
+            if name := PORT_SWITCH_TYPES.get(row.get("type")):
+                flags.add(f"port:{name}")
+        for interface in data.get("interfaces") or []:
+            kind = str(interface.get("type"))
+            if kind and kind != "unknown":
+                flags.add(f"port:{kind}")
+            for accessory in interface.get("accessory_inputs") or []:
+                form = accessory.get("form")
+                if form and form != "unknown":
+                    flags.add(f"accessory:{form}")
+        if data.get("station_rules"):
+            flags.add("rules")
+        for rule in data.get("station_rules") or []:
+            flags.add(f"rule:{rule}")
+        if data.get("reserve_available"):
+            flags.add("reserve")
+        if data.get("lamp") is not None:
+            flags.add("lamp")
+        if data.get("eco_available"):
+            flags.add("eco")
+        if data.get("meter_phase") is not None:
+            flags.add("meter")
+        if data.get("charge_limits_valid"):
+            flags.add("charge_limit")
+        if data.get("expansion_batteries"):
+            flags.add("expansion")
+        return flags
 
-        Decided once after setup, from the initial snapshot: ports and
-        accessories that never appear are hardware the station does not have,
-        so their entities are not created (or stay hidden by default).
+    def _note(self, data: dict[str, Any]) -> None:
+        """Remember what the station showed, so later gaps do not hide it."""
+        self._seen_support |= self._support_flags(data)
+
+    def capability(self, name: str) -> bool:
+        """Whether the current snapshot shows this hardware block or feature.
+
+        Only used once, right after setup, to decide whether an optional
+        control entity should start out hidden.
         """
-        data = self.data or {}
-        if name.startswith("port:"):
-            kind = name.split(":", 1)[1]
-            return any(str(item.get("type")) == kind for item in data.get("interfaces") or [])
-        if name.startswith("accessory:"):
-            form = name.split(":", 1)[1]
-            return any(
-                row.get("form") == form
-                for interface in data.get("interfaces") or []
-                for row in interface.get("accessory_inputs") or []
-            )
-        if name == "reserve":
-            return bool(data.get("reserve_available"))
-        if name == "lamp":
-            return data.get("lamp") is not None
-        if name == "rules":
-            return bool(data.get("station_rules"))
-        if name == "eco":
-            return bool(data.get("eco_available"))
-        if name == "meter":
-            return data.get("meter_phase") is not None
-        if name == "charge_limit":
-            return bool(data.get("charge_limits_valid"))
-        if name == "expansion":
-            return bool(data.get("expansion_batteries"))
-        return True
+        return name in self._support_flags(self.data or {})
+
+    def supports(self, name: str) -> bool:
+        """Whether the station has ever shown this block or feature.
+
+        Availability is based on this instead of on the latest frame: a rule
+        push that failed to parse or an expansion-pack list that is momentarily
+        empty must not turn an entity unavailable and then available again.
+        """
+        return name in self._seen_support
+
+    # -- dynamic hardware --------------------------------------------------
+    def collect_ports(self) -> set[tuple[int, int]]:
+        """Every port the station has: configured, reported, or seen before.
+
+        Port rows only appear in telemetry when something is plugged in, while
+        the power-switch configuration lists the port all the time; the union
+        (plus the inventory) keeps one stable set of port entities.
+        """
+        found: set[tuple[int, int]] = set()
+        for row in (self.data or {}).get("power_switch_rows") or []:
+            code, seq = row.get("type"), row.get("seq")
+            if isinstance(code, int) and isinstance(seq, int):
+                found.add((code, seq))
+        for interface in (self.data or {}).get("interfaces") or []:
+            code = INTERFACE_TYPE_CODES.get(str(interface.get("type")))
+            seq = interface.get("seq")
+            if code is not None and isinstance(seq, int):
+                found.add((code, seq))
+        for stored in self.inventory.known("ports"):
+            code, _, seq = stored.partition(":")
+            if code.isdigit() and seq.isdigit():
+                found.add((int(code), int(seq)))
+        for code, seq in sorted(found):
+            self.inventory.remember("ports", f"{code}:{seq}")
+        return {identity for identity in found if identity[0] in INTERFACE_TYPES}
+
+    def collect_packs(self) -> dict[str, int]:
+        """Expansion packs by serial number, including ones seen before."""
+        packs: dict[str, int] = {}
+        for pack in (self.data or {}).get("expansion_batteries") or []:
+            serial, seq = pack.get("serial_number"), pack.get("seq")
+            if serial and isinstance(seq, int):
+                packs[str(serial)] = seq
+        for stored in self.inventory.known("packs"):
+            serial, _, seq = stored.rpartition(":")
+            if serial and seq.isdigit():
+                packs.setdefault(serial, int(seq))
+        for serial, seq in sorted(packs.items()):
+            self.inventory.remember("packs", f"{serial}:{seq}")
+        return packs
+
+    def collect_car_chargers(self) -> set[tuple[int, int, int]]:
+        """Car chargers as (interface type, seq, charger type) triples."""
+        found: set[tuple[int, int, int]] = set()
+        for charger in (self.data or {}).get("car_chargers") or []:
+            found.add((charger["interface_type"], charger["seq"], charger["type"]))
+        for stored in self.inventory.known("chargers"):
+            parts = stored.split(":")
+            if len(parts) == 3 and all(part.isdigit() for part in parts):
+                found.add((int(parts[0]), int(parts[1]), int(parts[2])))
+        for identity in sorted(found):
+            self.inventory.remember("chargers", f"{identity[0]}:{identity[1]}:{identity[2]}")
+        return found
 
     def _handle_push(self, update: dict[str, Any]) -> None:
         merged = dict(self.data or {})
         merged.update(update)
+        self._note(merged)
         self.async_set_updated_data(merged)
 
     def _handle_hms(self, raw: str) -> None:
@@ -142,6 +229,7 @@ class DjiPowerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(str(error)) from error
         merged = dict(self.data or {})
         merged.update(update)
+        self._note(merged)
         return merged
 
     async def async_discover_capabilities(self) -> None:
@@ -155,6 +243,7 @@ class DjiPowerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         merged = dict(self.data or {})
         merged.update(update)
+        self._note(merged)
         self.async_set_updated_data(merged)
 
     # -- writes ------------------------------------------------------------

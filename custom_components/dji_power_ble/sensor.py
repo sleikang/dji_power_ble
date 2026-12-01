@@ -24,7 +24,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import DOMAIN, INTERFACE_TYPES
 from .coordinator import DjiPowerCoordinator
 from .entity import DjiPowerEntity
 
@@ -273,7 +273,12 @@ class DjiSensor(DjiPowerEntity, SensorEntity):
 
 
 class DjiExpansionPackSensor(DjiPowerEntity, SensorEntity):
-    """Battery/cycle/temperature sensors for one expansion pack."""
+    """Battery/cycle/temperature sensors for one expansion pack.
+
+    The entity stays registered even while the pack is unplugged (the pack
+    list is empty then); only the link state decides availability and a
+    detached pack simply reports unknown.
+    """
 
     _attr_has_entity_name = False
 
@@ -308,10 +313,6 @@ class DjiExpansionPackSensor(DjiPowerEntity, SensorEntity):
         pack = self._pack()
         return None if pack is None else pack.get(self._field)
 
-    @property
-    def available(self) -> bool:
-        return super().available and self._pack() is not None
-
 
 class DjiPortSensor(DjiPowerEntity, SensorEntity):
     """Per-port power sensor created from telemetry."""
@@ -333,7 +334,9 @@ class DjiPortSensor(DjiPowerEntity, SensorEntity):
         for interface in self.coordinator.data.get("interfaces") or []:
             if interface.get("type") == self._type and interface.get("seq") == self._seq:
                 return interface.get(f"{self._direction}_w")
-        return None
+        # The port exists whether or not the station mentions it in the
+        # current telemetry frame; a missing row means nothing is flowing.
+        return 0
 
 
 async def async_setup_entry(
@@ -345,46 +348,49 @@ async def async_setup_entry(
     async_add_entities([DjiSensor(coordinator, desc) for desc in SENSORS])
 
     known_packs: set[str] = set()
-    known_ports: set[tuple[str, int]] = set()
+    known_ports: set[tuple[int, int]] = set()
 
     @callback
     def _add_dynamic() -> None:
-        data = coordinator.data or {}
         new_entities: list[SensorEntity] = []
-        for pack in data.get("expansion_batteries") or []:
-            serial = pack.get("serial_number")
-            if not serial or serial in known_packs:
+        # collect_packs/collect_ports merge live data with the persisted
+        # inventory, so entities come back after a restart even when the
+        # station currently reports no load on the port.
+        for serial, seq in coordinator.collect_packs().items():
+            if serial in known_packs:
                 continue
             known_packs.add(serial)
-            label = f"加电包{pack.get('seq')}"
+            label = f"加电包{seq}"
             new_entities += [
                 DjiExpansionPackSensor(
-                    coordinator, serial, pack["seq"], "battery_percent",
+                    coordinator, serial, seq, "battery_percent",
                     f"{label} 电量", device_class=SensorDeviceClass.BATTERY, unit=PERCENTAGE,
                 ),
                 DjiExpansionPackSensor(
-                    coordinator, serial, pack["seq"], "temperature",
+                    coordinator, serial, seq, "temperature",
                     f"{label} 温度", device_class=SensorDeviceClass.TEMPERATURE,
                     unit=UnitOfTemperature.CELSIUS,
                 ),
                 DjiExpansionPackSensor(
-                    coordinator, serial, pack["seq"], "cycle_count", f"{label} 循环次数",
+                    coordinator, serial, seq, "cycle_count", f"{label} 循环次数",
                 ),
                 DjiExpansionPackSensor(
-                    coordinator, serial, pack["seq"], "rated_capacity_wh", f"{label} 额定容量",
+                    coordinator, serial, seq, "rated_capacity_wh", f"{label} 额定容量",
                     device_class=SensorDeviceClass.ENERGY_STORAGE, unit=UnitOfEnergy.WATT_HOUR,
                 ),
                 DjiExpansionPackSensor(
-                    coordinator, serial, pack["seq"], "firmware", f"{label} 固件",
+                    coordinator, serial, seq, "firmware", f"{label} 固件",
                 ),
             ]
-        for interface in data.get("interfaces") or []:
-            identity = (interface.get("type"), interface.get("seq"))
-            if identity in known_ports or not identity[0] or identity[0] == "unknown":
+        for code, seq in sorted(coordinator.collect_ports()):
+            if (code, seq) in known_ports:
                 continue
-            known_ports.add(identity)
+            type_name = INTERFACE_TYPES.get(code)
+            if not type_name or type_name == "unknown":
+                continue
+            known_ports.add((code, seq))
             for direction in ("output", "input"):
-                new_entities.append(DjiPortSensor(coordinator, identity[0], identity[1], direction))
+                new_entities.append(DjiPortSensor(coordinator, type_name, seq, direction))
         if new_entities:
             async_add_entities(new_entities)
 

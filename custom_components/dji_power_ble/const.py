@@ -136,6 +136,10 @@ INTERFACE_TYPES = {
     7: "cigarette",
     8: "xt60",
 }
+# Reverse lookup so telemetry rows (which carry the interface name) and
+# configuration rows (which carry the interface code) can be matched up.
+INTERFACE_TYPE_CODES = {name: code for code, name in INTERFACE_TYPES.items()}
+
 GROUP_TYPES = {1: "power", 2: "ac", 3: "usb", 4: "sdc", 5: "cigarette", 6: "xt60"}
 
 # Port switch rows: type -> port family name

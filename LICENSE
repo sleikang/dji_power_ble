@@ -1,25 +1,260 @@
-MIT License
+DJI Power (BLE) Integration License, Version 1.0
+Source-available license: personal / non-commercial use only
 
-Copyright (c) 2026 DJI Power (BLE) integration authors
+Copyright (c) 2026 sleikang
+Repository: https://gitea.smwap.top/sleikang/dji_power_ble
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This license replaces the MIT license used by releases up to and including
+version 1.0.7. Copies obtained under MIT remain governed by MIT.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+--------------------------------------------------------------------------------
+1. DEFINITIONS
+
+1.1 "Software" means the source code, tests, tools, documentation, images and
+    any other material distributed in this repository.
+
+1.2 "Commercial Use" means any use that is intended for or directed toward
+    commercial advantage or monetary compensation. This includes, without
+    limitation: selling, renting, licensing, paid distribution, paid support,
+    bundling into a paid product or paid service, distribution together with
+    advertising or affiliate revenue, use by a for-profit entity in revenue
+    generating operations, or use as part of a commercial product's feature set
+    offered to third parties.
+
+1.3 "Derivative" means any work based on or incorporating the Software, in
+    whole or in part, including modified copies, forks, translations and
+    ports.
+
+1.4 "Device" means a DJI Power series power station and its accessories that
+    you lawfully own or are expressly authorized by its owner to operate.
+
+2. GRANT OF RIGHTS
+
+Subject to full compliance with this license, you are granted a worldwide,
+royalty-free, non-exclusive, non-transferable right to:
+
+  (a) run and use the Software for private, personal, non-commercial purposes
+      on Devices;
+  (b) study the Software and modify it for your own non-commercial use;
+  (c) publish forks and Derivative works, and redistribute the Software or a
+      Derivative free of charge, provided Sections 3 and 4 are met.
+
+No other rights are granted, whether by implication, exhaustion or otherwise.
+
+3. CONDITIONS
+
+3.1 Non-commercial only. You may not make any Commercial Use of the Software
+    or of a Derivative. Commercial use requires a separate written license from
+    the copyright holder (see Section 8).
+
+3.2 Attribution. All copies and Derivatives must retain this license file, the
+    copyright notice, and any other notices present in the Software. Where you
+    modify the Software you must clearly state that you changed it and what you
+    changed.
+
+3.3 Same license. Derivatives that are distributed must be licensed under this
+    license, version 1.0 or later. You may not relicense the Software or a
+    Derivative under MIT, Apache, GPL, a proprietary license, or any other
+    terms, and you may not remove or weaken this license to make the Software
+    permissively licensed.
+
+3.4 No endorsement, no passing off. You may not use the names, logos or marks
+    of the copyright holder, DJI, or the Home Assistant project in a way that
+    suggests this Software is official, endorsed, certified or supported by
+    them. Derivatives must not be presented under a name that is likely to be
+    confused with the original project.
+
+3.5 Lawful and authorized use only. You may use the Software only with Devices,
+    and only in a manner, that you are entitled to use. In particular you must
+    not use the Software, or knowledge obtained from it, to:
+
+  (a) gain access to, control, or interfere with any device you do not own or
+      are not authorized to operate;
+  (b) bypass, defeat or weaken authentication or access control of any device
+      or account for purposes other than interoperating with your own Device;
+  (c) overload, disrupt, damage, "brick", or alter the firmware of any device,
+      or operate power equipment outside the safety limits published by its
+      manufacturer;
+  (d) infringe any intellectual property right, trade secret, or contractual
+      obligation, including the terms of service of any DJI product or service;
+  (e) violate applicable law, including radio, electrical-safety, privacy and
+      export-control rules in your jurisdiction.
+
+3.6 No security or safety warranty of fitness for use on other people's
+    equipment or in unattended, safety-critical or life-support contexts.
+
+4. NATURE OF THE SOFTWARE / THIRD-PARTY RIGHTS
+
+4.1 This Software is an independent implementation of a Bluetooth Low Energy
+    protocol observed on DJI Power hardware, produced for the purpose of
+    interoperability so that owners can use their own equipment locally. It
+    contains no DJI source code, firmware, or proprietary binary, and its
+    authors are not affiliated with, sponsored by, or endorsed by DJI.
+
+4.2 Protocol facts, keys and constants were derived from the DJI Home app
+    package and from publicly available community research, and are included
+    only to the extent needed for interoperability with Devices their owners
+    already possess.
+
+4.3 It is your responsibility to determine whether using this Software is
+    permitted under the terms you accepted when purchasing or using the
+    hardware, and under the law of your jurisdiction. Do not use this Software
+    where such use is prohibited.
+
+4.4 "DJI", "DJI Power" and "Home Assistant" are trademarks of their respective
+    owners and are used here only to describe interoperability. Nothing in this
+    license grants any trademark, patent, or other intellectual-property
+    license beyond the copyright license expressly granted in Section 2.
+
+5. NO WARRANTY
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. THE AUTHORS DO
+NOT WARRANT THAT THE SOFTWARE IS CORRECT, COMPLETE, SAFE, OR FREE OF DEFECTS,
+OR THAT IT WILL WORK WITH ANY PARTICULAR DEVICE, FIRMWARE VERSION OR HOME
+ASSISTANT RELEASE. YOU USE IT AT YOUR OWN RISK. CONTROLLING ELECTRICAL
+EQUIPMENT THROUGH AN UNDOCUMENTED CHANNEL MAY VOID YOUR DEVICE WARRANTY,
+CAUSE DATA LOSS, PROPERTY DAMAGE OR PERSONAL INJURY.
+
+6. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+SOFTWARE, INCLUDING BUT NOT LIMITED TO DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+PUNITIVE OR CONSEQUENTIAL DAMAGES, LOSS OF PROFITS, LOSS OF DATA, DEVICE
+DAMAGE, OR BUSINESS INTERRUPTION. WHERE LIABILITY CANNOT BE EXCLUDED, IT IS
+LIMITED TO THE AMOUNT YOU ACTUALLY PAID FOR THE SOFTWARE, WHICH IS ZERO.
 
-Protocol facts were derived from the DJI Home 1.7.5 APK and cross-checked with
-public community protocol notes (0BSD / MIT / Apache-2.0 projects). No GPL code
-is included; this repository is an independent implementation.
+7. TERMINATION
+
+7.1 Any breach of this license terminates the rights granted in Section 2
+    automatically and immediately, without notice.
+
+7.2 On termination you must stop all use and delete all copies of the Software
+    and of any Derivative in your possession or control, except for one
+    archival copy kept solely to comply with legal record-keeping obligations.
+
+7.3 Sections 3.5, 4, 5, 6 and 8 survive termination, as does any provision that
+    by its nature is intended to survive.
+
+8. COMMERCIAL LICENSING
+
+Commercial use, including distribution inside a commercial product, paid
+support, or use by a company for its business operations, requires a separate
+written agreement with the copyright holder. Requests should be sent to the
+maintainer through the repository's issue tracker or the contact address in
+the repository profile.
+
+9. MISCELLANEOUS
+
+9.1 Severability. If any provision of this license is held unenforceable or
+    invalid, that provision shall be limited or eliminated to the minimum extent
+    necessary, and the remaining provisions remain in full force.
+
+9.2 No waiver. Failure to enforce any provision is not a waiver of the right to
+    enforce it later.
+
+9.3 Entire agreement. This license is the complete statement of the rights
+    granted for the Software and supersedes any prior statement, including the
+    MIT license previously published in this repository for versions up to and
+    including 1.0.7.
+
+9.4 Governing law and jurisdiction. This license is governed by the laws of the
+    People's Republic of China, excluding its conflict-of-law rules. The courts
+    at the copyright holder's place of residence have exclusive jurisdiction
+    over any dispute arising from it.
+
+--------------------------------------------------------------------------------
+中文版本（与英文不一致时以英文为准）
+
+DJI Power (BLE) 集成许可，版本 1.0 —— 源码可见，仅限个人非商业使用
+
+版权所有 (c) 2026 sleikang
+仓库：https://gitea.smwap.top/sleikang/dji_power_ble
+
+本许可自 1.0.8 起生效，取代此前（含 1.0.7 及更早版本）使用的 MIT 许可；
+在此前版本下已合法获得的副本仍按 MIT 处理。
+
+1. 定义
+   1.1 "本软件" 指本仓库分发的源代码、测试、工具、文档、图片及其他全部材料。
+   1.2 "商业使用" 指以获取商业利益或金钱报酬为目的或指向该目的的任何使用，
+       包括但不限于：出售、出租、再许可、付费分发、付费支持、打包进付费产品或
+       付费服务、随广告或推广分成分发、营利性机构用于产生收入的活动，或作为面向
+       第三方的商业产品功能的一部分。
+   1.3 "衍生作品" 指基于本软件或包含本软件（整体或部分）的任何作品，包括修改版、
+       fork、翻译与移植。
+   1.4 "设备" 指你合法拥有、或经所有权人明确授权操作的 DJI Power 系列电源及其配件。
+
+2. 授权
+   在完全遵守本许可的前提下，授予你全球范围内、免版税、非独占、不可转让的权利：
+   (a) 以私人、个人、非商业目的在自有设备上运行和使用本软件；
+   (b) 研究本软件，并为你自己的非商业用途修改它；
+   (c) 公开发布 fork 与衍生作品，并免费再分发本软件或衍生作品，但须满足第 3、4 条。
+
+   除此以外不授予任何其他权利。
+
+3. 条件
+   3.1 仅限非商业。不得对本软件或衍生作品进行任何商业使用。商业使用须另行取得
+       版权持有人的书面许可（见第 8 条）。
+   3.2 署名。任何副本与衍生作品必须保留本许可文件、版权声明，以及本软件中现有的
+       其他声明。修改过的版本必须清楚说明你作了修改以及修改了什么。
+   3.3 同一许可。对外分发的衍生作品必须同样采用本许可（1.0 或更高版本）。不得将
+       本软件或衍生作品改为 MIT、Apache、GPL、专有许可或其他任何条款，也不得删减
+       或弱化本许可以使其变成宽松许可。
+   3.4 不得暗示官方背书。不得以使人误认为本软件是版权持有人、DJI 或 Home Assistant
+       项目官方、经其认可、认证或支持的方式，使用其名称、标识或商标。衍生作品不得
+       使用容易与原项目混淆的名称。
+   3.5 仅限合法与获授权的使用。你只能对你有权使用的设备、以你有权采用的方式使用
+       本软件。特别地，不得将本软件或由其获得的知识用于：
+       (a) 访问、控制或干扰你不拥有、未获授权操作的任何设备；
+       (b) 为你自己设备互联以外的目的，绕过、破解或削弱任何设备或账号的认证与访问控制；
+       (c) 使任何设备过载、中断、损坏、"变砖" 或改写其固件，或使电源设备超出制造商
+           公布的安全限制运行；
+       (d) 侵犯任何知识产权、商业秘密或合同义务，包括任何 DJI 产品或服务的服务条款；
+       (e) 违反你所在地适用的法律，包括无线电、电气安全、隐私与出口管制相关规定。
+
+4. 软件性质与第三方权利
+   4.1 本软件是针对 DJI Power 硬件上观察到的低功耗蓝牙协议所作的独立实现，目的是
+       让设备所有者能在本地使用自己的设备，实现互操作。其中不含 DJI 的源代码、
+       固件或专有二进制，作者与 DJI 无隶属、赞助或背书关系。
+   4.2 协议事实、密钥与常量源自 DJI Home 应用安装包及社区公开研究，仅在与所有者
+       已有设备互操作所必需的范围内包含。
+   4.3 使用本软件是否符合你在购买或使用硬件时接受的条款、以及是否符合你所在地法律，
+       由你自行判断并负责。在禁止此类使用的地方请勿使用本软件。
+   4.4 "DJI"、"DJI Power" 与 "Home Assistant" 为各自权利人商标，此处仅用于说明
+       互操作。本许可不授予第 2 条明确授予的著作权许可之外的任何商标、专利或其他
+       知识产权许可。
+
+5. 无担保
+   本软件按"现状"提供，不附带任何明示或默示担保，包括但不限于适销性、特定用途适用性、
+   权利完整性与不侵权担保。作者不保证本软件正确、完整、安全、无缺陷，也不保证其能与
+   特定设备、固件版本或 Home Assistant 版本正常工作。使用风险由你自行承担。通过未公开
+   通道控制电气设备可能导致设备保修失效、数据丢失、财产损失或人身伤害。
+
+6. 责任限制
+   在适用法律允许的最大范围内，作者或版权持有人不对因本软件或其使用产生的任何索赔、
+   损害或其他责任负责，无论基于合同、侵权或其他；包括直接、间接、附带、特殊、惩罚性
+   或后果性损害、利润损失、数据丢失、设备损坏或业务中断。责任无法排除时，以你为本软件
+   实际支付的金额为限（该金额为零）。
+
+7. 终止
+   7.1 任何违反本许可的行为将立即且自动终止第 2 条授予的权利，无需另行通知。
+   7.2 终止后你必须停止一切使用，并删除你持有或控制的全部本软件及衍生作品副本，
+       仅为履行法定记录义务而保留的一份存档除外。
+   7.3 第 3.5、4、5、6、8 条在终止后继续有效。
+
+8. 商业授权
+   商业使用（包括放入商业产品分发、付费支持，或由企业用于其业务运营）须与版权持有人
+   另行签订书面协议。请通过仓库 issue 或仓库资料中的联系方式与维护者联系。
+
+9. 其他
+   9.1 可分割性：任何条款被认定不可执行或无效时，仅在最小必要范围内限缩或删除该条款，
+       其余条款继续完全有效。
+   9.2 不弃权：未执行某条款不构成放弃日后执行该条款的权利。
+   9.3 完整协议：本许可是就本软件所授予权利的完整声明，取代此前的一切声明，包括本仓库
+       就 1.0.7 及更早版本发布的 MIT 许可。
+   9.4 适用法律与管辖：本许可受中华人民共和国法律管辖（不含冲突法规则），因本许可产生的
+       争议由版权持有人住所地法院专属管辖。
