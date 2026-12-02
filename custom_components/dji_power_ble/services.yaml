@@ -1,0 +1,12 @@
+set_time_periods:
+  fields:
+    address:
+      required: true
+      example: "58:8C:81:97:FD:1E"
+      selector:
+        text:
+    periods:
+      required: true
+      example: '[{"type": "peak", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "08:00", "end": "22:00"}]'
+      selector:
+        object:

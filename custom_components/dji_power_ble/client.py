@@ -152,15 +152,25 @@ class DjiPowerClient:
         if self.is_connected:
             return
         await close_stale_connections_by_address(self.address)
+        # establish_connection() only accepts a BLEDevice: on Linux it probes
+        # already-connected devices via device.details, so handing it a bare
+        # MAC string raises AttributeError instead of a BleakError.
+        device = self._ble_device
+        if device is None:
+            raise DjiPowerConnectionError(
+                f"{self.address} has not been seen by any Bluetooth adapter yet"
+            )
         try:
             client = await establish_connection(
                 BleakClient,
-                self._ble_device or self.address,
+                device,
                 self.name or self.address,
                 disconnected_callback=self._on_disconnect,
                 max_attempts=2,
             )
-        except (BleakError, TimeoutError) as error:
+        except DjiPowerConnectionError:
+            raise
+        except Exception as error:
             raise DjiPowerConnectionError(str(error)) from error
         self._client = client
         self._stream.clear()

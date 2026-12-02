@@ -68,11 +68,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         sn=entry.data.get("sn"),
         ble_device=async_ble_device_from_address(hass, address, connectable=True),
     )
+
+    # NOTE: bleak_retry_connector needs a real BLEDevice (it touches .details on
+    # Linux), so a bare MAC string cannot be used. The coordinator re-reads the
+    # cached device from the bluetooth manager before every connect attempt, and
+    # the client refuses to connect until an adapter has actually seen the
+    # station, which turns an AttributeError crash into a normal retry.
     coordinator = DjiPowerCoordinator(
         hass, entry, client, entry.options.get("poll_interval", DEFAULT_POLL_INTERVAL)
     )
     await coordinator.inventory.async_load()
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
 
     try:
         await coordinator.async_config_entry_first_refresh()
@@ -86,6 +91,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as error:  # noqa: BLE001 - surface every setup failure as retry
         await client.async_disconnect()
         raise ConfigEntryNotReady(str(error)) from error
+
+    # Only publish the coordinator once the link is up, so a retrying setup
+    # cannot leave a half-initialised object behind in hass.data.
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
 
     await coordinator.async_discover_capabilities()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

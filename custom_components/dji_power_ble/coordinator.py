@@ -7,6 +7,7 @@ import logging
 from datetime import timedelta
 from typing import Any
 
+from homeassistant.components.bluetooth import async_ble_device_from_address
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -210,6 +211,12 @@ class DjiPowerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             if not self.client.is_connected:
+                if (
+                    device := async_ble_device_from_address(
+                        self.hass, self.client.address, connectable=True
+                    )
+                ) is not None:
+                    self.client.set_ble_device(device)
                 await self.client.async_connect()
                 self.data = await self.client.async_initialise()
         except DjiPowerAuthError as error:
